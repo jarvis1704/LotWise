@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { odds,maxLots } from './docs/model.js'
-import worker,{refresh} from './worker.mjs'
+import worker,{refresh,normalize} from './worker.mjs'
 
 test('lottery probabilities and demand bounds',()=>{
   assert.equal(odds(5,1).single,.2)
@@ -17,28 +17,56 @@ test('retail limit includes exactly ₹2 lakh',()=>{
   assert.equal(maxLots({price:100.01,lot:100}),19)
   assert.equal(maxLots({price:0,lot:100}),0)
 })
+const now=Date.parse('2026-12-17T12:00:00+05:30')
+const ipo={searchId:'a',companyName:'A',isSme:false,bidStartTimestamp:now-60000,
+  bidEndTimestamp:now+60000,overallSubscription:99,
+  categories:[{category:'IND',maxPrice:320,lotSize:46}]}
+const list={openDataList:[ipo],upcomingDataList:[],closedDataList:[]}
+
+test('requires scheduled dates, excludes SMEs, listed and expired issues',()=>{
+  const data={openDataList:[ipo,{...ipo,isSme:true,searchId:'sme'}],
+    upcomingDataList:[{searchId:'nse',companyName:'NSE',isSme:false},
+      {...ipo,searchId:'old',bidStartTimestamp:now-9*86400000,bidEndTimestamp:now-8*86400000},
+      {...ipo,searchId:'listed',listingTimestamp:now}],
+    closedDataList:[{...ipo,searchId:'done',isListed:true}]}
+  assert.deepEqual(normalize(data,[],now).map(x=>x.slug),['a'])
+  assert.throws(()=>normalize({},[],now))
+})
+test('bid and listing boundaries override provider groups',()=>{
+  const status=time=>normalize(list,[],time)[0].status
+  assert.equal(status(now-60001),'Upcoming')
+  assert.equal(status(now-60000),'Open')
+  assert.equal(status(now+60000),'Closed')
+  const closed={...list,openDataList:[],closedDataList:[{searchId:'b',companyName:'B',
+    isSme:false,openingDate:'2026-12-11',closingDate:'2026-12-15',listingTimestamp:now}]}
+  assert.equal(normalize(closed,[],now-1)[0].status,'Closed')
+  assert.equal(normalize(closed,[],now).length,0)
+})
 test('Worker rotates issues, ignores total demand and retains data through outages',async t=>{
   let cache
-  const kv={get:async(k,type)=>type==='json'&&cache?JSON.parse(cache):cache,put:async(k,v)=>cache=v}
+  const kv={get:async()=>cache && JSON.parse(cache),put:async(k,v)=>cache=v}
   const get=()=>worker.fetch(new Request('https://worker.test/'),{IPO_DATA:kv})
   assert.equal((await get()).status,503)
-  const now=Date.now()
-  const ipo={name:'A',slug:'a',board:'MAINBOARD',status:'OPEN',priceMax:320,lotSize:46,lastSubX:99}
-  const responses=[
-    {ipos:[ipo,{...ipo,slug:'b'},{...ipo,board:'SME'},{...ipo,status:'LISTED'}],disclaimer:'Example'},
-    {ipo:{subs:[{category:'TOTAL',timesSub:99},{category:'Retail',timesSub:5}]}},
-    {ipo:{subs:[{category:'QIB',timesSub:77}]}},
-    {ipos:[ipo]}
-  ]
-  t.mock.method(globalThis,'fetch',async()=>Response.json({ok:true,...responses.shift()}))
-  await refresh(kv,now)
-  assert.deepEqual(JSON.parse(cache).ipos.map(x=>x.retail),[null,null])
-  await refresh(kv,now+120000)
-  await refresh(kv,now+240000)
-  assert.deepEqual(JSON.parse(cache).ipos.map(x=>x.retail),[5,null])
-  await refresh(kv,now+1200000)
-  await assert.rejects(refresh(kv,now+2400000))
+  const time=Date.now()
+  const rows=['a','b','c'].map(searchId=>({...ipo,searchId,bidStartTimestamp:time-60000,bidEndTimestamp:time+3600000}))
+  const page=pageProps=>new Response('<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps}})+'</script>')
+  let down=false
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(down)return new Response('offline',{status:503})
+    if(url.endsWith('/ipo'))return page({...list,openDataList:rows})
+    return page({ipoData:{subscriptionRates:[{category:'TOTAL',subscriptionRate:99},
+      {category:url.endsWith('/b')?'QIB':'RETAIL',subscriptionRate:5}]}})
+  })
+  await refresh(kv,time)
+  assert.deepEqual(JSON.parse(cache).ipos.map(x=>x.retail),[5,null,null])
+  await refresh(kv,time+120000)
+  assert.deepEqual(JSON.parse(cache).ipos.map(x=>x.retail),[5,null,5])
+  await refresh(kv,time+360000)
+  down=true
+  await assert.rejects(refresh(kv,time+720000))
   const response=await get()
   assert.equal(response.headers.get('access-control-allow-origin'),'*')
-  assert.equal((await response.json()).ipos[0].retail,5)
+  const feed=await response.json()
+  assert.equal(feed.updated,time+360000)
+  assert.equal(feed.ipos[0].retail,5)
 })

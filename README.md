@@ -1,10 +1,10 @@
 # Lotwise
 
-An Indian mainboard retail IPO calculator and tracker. The frontend uses HTML, CSS and JavaScript. The data service uses one Cloudflare Worker and a KV namespace. No package installation, build, API key or GitHub Actions workflow is required.
+An Indian mainboard retail IPO calculator and tracker. The frontend uses HTML, CSS and JavaScript. The data service uses one Cloudflare Worker and a KV namespace. The repository includes a GitHub Actions workflow for Pages. The Worker deploys separately.
 
 ## Preview
 
-Run `python3 -m http.server 8080 --directory docs` and visit http://localhost:8080. The default feed contains fictional examples. Manual entry works without a Worker. Run `node test.mjs` with Node 22.7+ for the model and mocked Worker tests.
+Run `python3 -m http.server 8080 --directory docs` and visit http://localhost:8080. The default feed uses the configured Worker. Set `feedURL` to an empty string to preview fictional examples. Manual entry works without a Worker. Run `node test.mjs` with Node 22.7+ for the model and mocked Worker tests.
 
 ## Connect live data
 
@@ -17,8 +17,10 @@ Run `python3 -m http.server 8080 --directory docs` and visit http://localhost:80
 
 ## Feed and limitations
 
-The Worker fetches the [Xflot public API](https://www.xflot.com/api-docs) at most once per scheduled tick. The list refreshes every 20 minutes. Other ticks rotate through open and recently closed issues. The response includes provider attribution and disclaimer. Public requests only read cached data. The refresh icon reloads the cache. Fetch times are in IST and may be later than the underlying exchange updates.
+The Worker reads the public [Groww IPO calendar](https://groww.in/ipo) every six minutes. Each two-minute tick also checks up to two issue pages for retail demand, lot size, issue size and listing dates. The frontend reloads the cached feed every two minutes while visible and when the tab becomes visible. The refresh button reads the same cache.
 
-The feed covers open, upcoming and recently closed mainboard IPOs in the provider's first 200 records. The tracker excludes listed issues and closes older than seven days. Missing retail data stays blank. Total subscription never substitutes for retail demand. If the upstream service fails, the last cached data remains available. If the configured Worker is unreachable, use manual entry.
+The tracker requires a dated mainboard bid window. It uses bid timestamps or, for date-only closed records, 10 am and 5 pm IST. It drops listed issues and closes older than seven days. Undated announcements stay hidden. Retail demand comes only from the RETAIL category. Missing figures stay blank. The retail timestamp uses the source update time when available, otherwise the fetch time.
+
+The feed depends on Groww's embedded page data. Provider delays and page format changes can affect coverage. Failed list requests preserve the last cache and its original fetch time. The Worker still checks bid and listing dates when serving cached data. Use manual entry if the feed is unavailable.
 
 The [retail allocation example in this SEBI filing](https://www.sebi.gov.in/sebi_data/attachdocs/may-2018/1525695018561.pdf#page=302) describes drawing lots when eligible applicants outnumber available minimum lots. For valid bids, per-applicant probability is approximated by average lots demanded per applicant divided by retail share subscription, capped at one. The default average of one is a conservative assumption. Enter applications per available lot directly when known. Multiple distinct applicants use the independent approximation `1 - (1 - p)^n`. This estimates at least one allotment, not the number of shares. No PAN identifiers are needed. All entered values stay in the browser.

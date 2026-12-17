@@ -94,7 +94,7 @@ function choose(x){
   $('#asof').hidden=!x.refreshed
   if(x.refreshed){
     const stale=x.status==='Open' && Date.now()-x.refreshed>3600000
-    $('#asof').textContent=(stale?'Stale · ':'')+'Retail demand fetched '+timestamp(x.refreshed)
+    $('#asof').textContent=(stale?'Stale · ':'')+'Retail demand as of '+timestamp(x.refreshed)
   }
   $('#lots').value=1
   update(true)
@@ -172,6 +172,7 @@ form.onsubmit=e=>{
   $('#modal').close()
 }
 async function load(){
+  if($('#refresh').disabled)return
   $('#refresh').disabled=true
   $('#refresh').classList.add('busy')
   try{
@@ -186,8 +187,8 @@ async function load(){
     if(data.sample)$('#source').textContent='Fictional examples. Use manual entry for actual IPO figures.'
     else{
       const link=document.createElement('a')
-      link.href='https://www.xflot.com/api-docs'
-      link.textContent='Xflot'
+      link.href=data.source==='Groww'?'https://groww.in/ipo':'https://www.xflot.com/api-docs'
+      link.textContent=data.source==='Groww'?'Groww':'Xflot'
       $('#source').append('Data from ',link,'. ',data.disclaimer||'')
     }
     items=custom?[custom,...data.ipos]:data.ipos
@@ -210,3 +211,7 @@ async function load(){
 }
 $('#refresh').onclick=load
 load()
+if(feedURL){
+  setInterval(()=>{if(!document.hidden)load()},120000)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})
+}
