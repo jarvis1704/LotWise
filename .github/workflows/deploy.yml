@@ -1,0 +1,44 @@
+name: Deploy Lotwise
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Connect the published site to Cloudflare
+        run: |
+          sed -i "s|^export const feedURL = ''$|export const feedURL = 'https://lotwise-ipo.lotwise.workers.dev/'|" docs/config.js
+          grep -q "^export const feedURL = 'https://" docs/config.js
+
+      - name: Upload frontend
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
