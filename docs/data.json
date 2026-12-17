@@ -1,0 +1,48 @@
+{
+  "sample": true,
+  "ipos": [
+    {
+      "name": "Helio Energy",
+      "price": 320,
+      "low": 304,
+      "lot": 46,
+      "retail": 4.8,
+      "status": "Open",
+      "dates": "16 – 18 Dec",
+      "size": 850,
+      "total": 7.56
+    },
+    {
+      "name": "Pinnacle Finance",
+      "price": 225,
+      "low": 214,
+      "lot": 66,
+      "retail": 12.36,
+      "status": "Open",
+      "dates": "15 – 17 Dec",
+      "size": 1250,
+      "total": 19.35
+    },
+    {
+      "name": "Astra Mobility",
+      "price": 540,
+      "low": 512,
+      "lot": 27,
+      "status": "Upcoming",
+      "dates": "21 – 23 Dec",
+      "size": 610,
+      "total": null
+    },
+    {
+      "name": "Verde Foods",
+      "price": 129,
+      "low": 120,
+      "lot": 115,
+      "retail": 2.1,
+      "status": "Closed",
+      "dates": "10 – 14 Dec",
+      "size": 450,
+      "total": 4.36
+    }
+  ]
+}

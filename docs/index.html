@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotwise · IPO Allotment Calculator</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="#calculator"><svg width="34" height="34" viewBox="0 0 34 34" fill="currentColor"><path d="M1 10 17 2l16 8-16 8zM1 17l5-2.5L17 20l11-5.5 5 2.5-16 8zm0 7 5-2.5L17 27l11-5.5 5 2.5-16 8z"/></svg>Lotwise</a>
+<nav><a href="#calculator" class="active"><i data-icon="calc"></i>Calculator</a><a href="#ipos"><i data-icon="chart"></i>IPO tracker</a></nav>
+<button id="help"><i data-icon="help"></i>How it works</button><button id="theme" aria-label="Toggle light or dark theme"><i data-icon="sun"></i></button>
+</div></header>
+<main class="wrap" id="calculator">
+<div class="heading"><div><h1>IPO allotment calculator</h1><p>Estimate your chances of getting at least one lot in a mainboard IPO.</p></div>
+<div class="feed"><span id="status">Loading data</span><button id="refresh" aria-label="Reload published data"><i data-icon="refresh"></i></button></div></div>
+<div class="columns">
+<section class="panel inputs">
+<h2><i data-icon="sliders"></i>Application details</h2>
+<div class="label"><label for="select">Select IPO</label><button id="custom"><i data-icon="edit"></i>Manual entry</button></div>
+<div class="select"><span id="logo"></span><strong id="company"></strong><i data-icon="down"></i><select id="select"></select></div>
+<div class="facts"><div>Price band<b id="band"></b></div><div>Lot size<b id="shares"></b></div><div>Retail subscription<b id="sub"></b></div></div>
+<small id="asof" hidden></small>
+<div id="steps"></div>
+<div class="amount"><span>Total investment <button id="info" aria-label="How investment is calculated"><i data-icon="info"></i></button></span><strong id="investment"></strong></div>
+<button id="calculate"><i data-icon="calc"></i>Calculate probability</button>
+</section>
+<section class="panel result" id="result">
+<h2><i data-icon="target"></i>Allotment probability<button id="reset" aria-label="Reset application" title="Reset application"><i data-icon="reset"></i></button></h2>
+<div class="meter">
+<svg viewBox="0 0 400 222" id="dial" aria-hidden="true">
+<defs><linearGradient id="mint"><stop stop-color="#00ad88"/><stop offset=".58" stop-color="#49ffca"/><stop offset="1" stop-color="#acffe2"/></linearGradient></defs>
+<g id="marks"></g>
+<path class="track" d="M38 188 A162 162 0 0 1 362 188"/>
+<path id="progress" pathLength="100" d="M38 188 A162 162 0 0 1 362 188"/>
+<circle id="dot" r="8" fill="white" stroke="#39edb5" stroke-width="4"/>
+<text x="38" y="218">0%</text><text x="362" y="218">100%</text>
+</svg>
+<div class="reading"><strong id="chance"></strong><span>At least one allotment</span></div>
+</div>
+<div class="split" aria-live="polite"><div>Chance per PAN<strong id="single"></strong></div><div>No allotment<strong id="none"></strong></div></div>
+<div class="tip"><i data-icon="bulb"></i><span id="tip"></span></div>
+</section>
+</div>
+<section id="ipos">
+<div class="heading"><h2>Mainboard IPOs</h2><div class="filters"><button class="active">All</button><button>Open</button><button>Upcoming</button><button>Closed</button></div></div>
+<div class="panel table"><table><thead><tr><th>Company</th><th>Status</th><th>Price band</th><th>Lot size</th><th>Retail sub.</th><th>Issue dates</th><th>Issue size</th><th>Total sub.</th><th></th></tr></thead><tbody></tbody></table><p id="empty" hidden>No IPOs in this view.</p></div>
+</section>
+<footer><p id="source"></p>Estimates assume valid retail bids at the final price. Actual allotment may vary. For education only.</footer>
+</main>
+<dialog id="modal"><button id="close" aria-label="Close">×</button>
+<div id="guide"><h2>How it works</h2>
+<p>Enter the same lot count per applicant. Count each eligible person with a distinct PAN once. Lotwise never needs PAN numbers.</p>
+<p>Investment uses the upper price × shares per lot × lots per PAN × applicants. We cap each retail bid at ₹2,00,000.</p>
+<p>If there are more valid applicants than available retail lots, a draw determines who gets a first lot. Extra lots on one PAN don’t add entries.</p>
+<p>Share demand alone cannot tell us applicant count. By default we assume one lot per applicant, so the estimated chance per PAN is 1 ÷ retail subscription, capped at 100%. Manual entry lets you adjust average lots or use applications per available lot directly.</p>
+<p>For n applicants with chance p each, we approximate the chance of at least one success as 1 − (1 − p)ⁿ. Draws without replacement differ slightly. Demand can change before close. Even 100% is conditional on issue completion and valid bids.</p>
+<a href="https://www.sebi.gov.in/sebi_data/attachdocs/may-2018/1525695018561.pdf#page=302">SEBI filing · Retail allocation example ↗</a></div>
+<form id="manual"><h2>Manual entry</h2>
+<label>Company name<input name="name" required maxlength="75" pattern=".*\S.*"></label>
+<label>Upper price per share (₹)<input name="price" type="number" min=".01" step=".01" max="200000" required></label>
+<label>Shares per lot<input name="lot" type="number" min="1" max="200000" required></label>
+<label>Demand measure<select name="measure"><option value="shares">Retail share subscription (×)</option><option value="apps">Retail applications per available lot</option></select></label>
+<label>Demand multiple<input name="demand" type="number" min="0.000001" max="1000000" step="any" required></label>
+<label id="avg">Average lots per retail applicant<input name="average" type="number" min="1" step="any" required></label>
+<p id="error" role="alert"></p><button class="primary">Use these figures</button></form>
+</dialog>
+</body></html>
